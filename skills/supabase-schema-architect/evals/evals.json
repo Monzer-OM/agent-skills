@@ -1,0 +1,23 @@
+{
+  "skill_name": "supabase-schema-architect",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I'm building a SaaS for accounting firms on Supabase. Each firm is an organization with multiple staff (owner, accountant, viewer roles), and firms manage clients and invoices. A firm must never see another firm's data. Design the database schema with RLS.",
+      "expected_output": "Multi-tenant schema: organizations, memberships(user_id, org_id, role), clients, invoices — all with org_id, RLS enabled, tenant-isolation policies using a security-definer user_org_ids() helper, role-scoped admin actions, indexes on org_id and membership keys, explicit grants, declarative schema files + migration. Clean lint report.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Simple Supabase app: users have a personal todo list. Just give me the todos table and the RLS so a user only sees their own todos.",
+      "expected_output": "Ownership pattern: todos table with user_id FK to auth.users, RLS enabled, four per-operation policies using (select auth.uid()) = user_id, index on user_id, explicit grant to authenticated, with check on insert/update.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Can you review this? I think my RLS is fine but the query is slow on a big table.\n\ncreate table documents (id uuid primary key, team_id uuid, title text);\nalter table documents enable row level security;\ncreate policy p on documents for select using (auth.uid() in (select user_id from team_members where team_members.team_id = documents.team_id));",
+      "expected_output": "Identifies: RLS off-schema (no public qualifier ok), un-wrapped auth.uid() (per-row), correlated join in policy (slow) — rewrite to team_id in (select team_id from team_members where user_id = (select auth.uid())) or a security-definer helper, missing index on team_id and team_members keys, missing grant. Suggests running the linter.",
+      "files": []
+    }
+  ]
+}
